@@ -58,21 +58,11 @@ export async function handleEmail(
 	message: ForwardableEmailMessage,
 	env: Env,
 ): Promise<void> {
-	const destination = env.FORWARD_TO.trim();
-	const senders = allowedSenders(env.ALLOWED_SENDERS);
+	const destinations = env.FORWARD_TO || [];
 
-	if (!destination || senders.size === 0) {
-		message.setReject("Email routing is not configured");
-		return;
-	}
-
-	// Email Routing exposes the SMTP envelope sender as `message.from`.
-	if (!senders.has(message.from.trim().toLowerCase())) {
-		message.setReject("Sender is not allowed");
-		return;
-	}
-
-	await message.forward(destination);
+	await Promise.all(
+		destinations.map((recipient) => message.forward(recipient))
+	);
 }
 
 export default {
